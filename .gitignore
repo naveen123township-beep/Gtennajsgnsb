@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+instance/
+.env
+.eshu_rt_*
+vault/*.download
+!vault/
+!vault/**
+!bin/
+!bin/**

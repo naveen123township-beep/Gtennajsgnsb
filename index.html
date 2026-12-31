@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#050914">
+    <title>ESHU CODEX · Parallel Match Control Center</title>
+    <style>
+        :root {
+            --bg: #050914;
+            --panel: rgba(14, 25, 48, 0.82);
+            --panel-2: rgba(9, 17, 34, 0.78);
+            --line: rgba(120, 170, 255, 0.14);
+            --line-2: rgba(120, 170, 255, 0.28);
+            --text: #e9f1ff;
+            --muted: #94a9c9;
+            --dim: #657a9b;
+            --cyan: #22d3ee;
+            --blue: #4f8cff;
+            --violet: #8b5cf6;
+            --green: #34e39a;
+            --amber: #fbbf24;
+            --red: #ff6b7a;
+            --mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+            --sans: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: var(--sans);
+            background:
+                radial-gradient(1100px 620px at 8% -12%, rgba(37, 99, 235, 0.26), transparent 62%),
+                radial-gradient(900px 560px at 96% 4%, rgba(8, 145, 178, 0.20), transparent 60%),
+                radial-gradient(900px 700px at 55% 112%, rgba(124, 58, 237, 0.16), transparent 64%),
+                var(--bg);
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                linear-gradient(rgba(120, 170, 255, 0.045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(120, 170, 255, 0.045) 1px, transparent 1px);
+            background-size: 46px 46px;
+            -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 78%);
+            mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 25%, transparent 78%);
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1380px;
+            margin: 0 auto;
+            padding: 22px 20px 46px;
+        }
+
+        /* ── Header ─────────────────────────────────────────────── */
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            background: linear-gradient(135deg, rgba(17, 31, 58, 0.88), rgba(9, 17, 35, 0.74));
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+        .brand-mark {
+            flex: 0 0 auto;
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            font-size: 1.7rem;
+            letter-spacing: -2px;
+            color: #041120;
+            background: linear-gradient(135deg, #7df9ff 0%, #3b82f6 52%, #8b5cf6 100%);
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: 0.09em;
+            line-height: 1.1;
+            background: linear-gradient(90deg, #ffffff 10%, #a5d8ff 58%, #67e8f9 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .brand p {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 0.8rem;
+            letter-spacing: 0.03em;
+        }
+
+        .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 15px;
+            border-radius: 999px;
+            border: 1px solid var(--line-2);
+            background: rgba(4, 10, 24, 0.62);
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #dbeafe;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 4px rgba(52, 227, 154, 0.13), 0 0 12px var(--green);
+            flex: 0 0 auto;
+        }
+
+        .status-dot.running {
+            background: var(--amber);
+            box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.13), 0 0 12px var(--amber);
+            animation: pulse 1.4s ease-in-out infinite;
+        }
+
+        .status-dot.offline {
+            background: var(--red);
+            box-shadow: 0 0 0 4px rgba(255, 107, 122, 0.13), 0 0 12px var(--red);
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 13px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: rgba(4, 10, 24, 0.5);
+            color: var(--muted);
+            font-size: 0.78rem;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .chip b { color: #dbeafe; font-weight: 600; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        /* ── KPI cards ──────────────────────────────────────────── */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 13px;
+            margin-bottom: 16px;
+        }
+
+        .kpi {
+            position: relative;
+            overflow: hidden;
+            padding: 15px 15px 14px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: linear-gradient(160deg, rgba(19, 33, 62, 0.86), rgba(9, 17, 34, 0.76));
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            transition: transform 0.18s ease, border-color 0.18s ease;
+        }
+
+        .kpi:hover { transform: translateY(-2px); border-color: var(--line-2); }
+
+        .kpi::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent, #22d3ee), transparent 82%);
+        }
+
+        .kpi.cyan { --accent: #22d3ee; }
+        .kpi.blue { --accent: #4f8cff; }
+        .kpi.green { --accent: #34e39a; }
+        .kpi.amber { --accent: #fbbf24; }
+        .kpi.violet { --accent: #a78bfa; }
+
+        .kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+
+        .kpi-label {
+            font-size: 0.67rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .kpi-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            color: var(--accent);
+            background: rgba(120, 170, 255, 0.08);
+            border: 1px solid rgba(120, 170, 255, 0.1);
+        }
+
+        .kpi-icon svg { width: 15px; height: 15px; }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.025em;
+            font-variant-numeric: tabular-nums;
+            color: #f4f8ff;
+        }
+
+        .kpi-sub { margin-top: 5px; font-size: 0.72rem; color: var(--dim); }
+        .kpi-sub b { color: var(--muted); font-weight: 600; }
+
+        /* ── Session banner ─────────────────────────────────────── */
+        .banner {
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 16px;
+            padding: 15px 18px 15px 21px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: linear-gradient(135deg, rgba(16, 29, 56, 0.86), rgba(8, 16, 32, 0.8));
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .banner::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #22d3ee, #6366f1 55%, #a855f7);
+        }
+
+        .banner-empty {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        .banner-empty b { display: block; color: #e2ecff; font-size: 0.92rem; margin-bottom: 2px; }
+        .banner-orb {
+            width: 12px; height: 12px; flex: 0 0 auto; border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.12), 0 0 16px rgba(34, 211, 238, 0.8);
+        }
+
+        .run-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 11px;
+        }
+
+        .run-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; font-size: 0.95rem; }
+
+        .run-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+            gap: 9px;
+        }
+
+        .run-cell {
+            min-width: 0;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(3, 9, 20, 0.46);
+            border: 1px solid rgba(120, 170, 255, 0.08);
+        }
+
+        .run-cell span {
+            display: block;
+            margin-bottom: 3px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        .run-cell b {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #dbeafe;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .run-cell.wide { grid-column: span 2; }
+
+        /* ── Layout & panels ────────────────────────────────────── */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        .panel {
+            min-width: 0;
+            margin-bottom: 16px;
+            padding: 19px 20px 18px;
+            border-radius: 20px;
+            border: 1px solid var(--line);
+            background: linear-gradient(165deg, rgba(16, 29, 56, 0.84), rgba(8, 15, 31, 0.8));
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.27), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 13px;
+        }
+
+        .panel h2 {
+            margin: 0 0 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 1.01rem;
+            font-weight: 700;
+            letter-spacing: 0.025em;
+            color: #f1f6ff;
+        }
+
+        .panel-head h2 { margin-bottom: 0; }
+
+        .panel h2::before {
+            content: "";
+            width: 4px;
+            height: 17px;
+            border-radius: 4px;
+            flex: 0 0 auto;
+            background: linear-gradient(180deg, #22d3ee, #6366f1);
+            box-shadow: 0 0 12px rgba(34, 211, 238, 0.5);
+        }
+
+        .hint {
+            margin: 0 0 14px;
+            color: var(--muted);
+            font-size: 0.8rem;
+            line-height: 1.55;
+        }
+
+        .hint b { color: #cfe1ff; font-weight: 600; }
+        .hint code, code {
+            padding: 1px 5px;
+            border-radius: 5px;
+            background: rgba(120, 170, 255, 0.1);
+            color: #a5d8ff;
+            font-family: var(--mono);
+            font-size: 0.76rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(52, 227, 154, 0.32);
+            background: rgba(52, 227, 154, 0.1);
+            color: #86f3c4;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .badge.off {
+            background: rgba(120, 130, 150, 0.14);
+            border-color: rgba(170, 185, 210, 0.24);
+            color: #c7d4e8;
+        }
+
+        .badge.busy {
+            background: rgba(251, 191, 36, 0.13);
+            border-color: rgba(251, 191, 36, 0.42);
+            color: #ffe08a;
+        }
+
+        /* ── Forms & buttons ────────────────────────────────────── */
+        .form-group { margin-bottom: 13px; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.085em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid rgba(120, 170, 255, 0.17);
+            background: rgba(4, 10, 22, 0.62);
+            color: #eef5ff;
+            font-family: var(--sans);
+            font-size: 0.88rem;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        textarea { resize: vertical; line-height: 1.5; font-family: var(--mono); font-size: 0.79rem; }
+        input::placeholder, textarea::placeholder { color: #506383; }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: rgba(34, 211, 238, 0.55);
+            box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.12);
+            background: rgba(4, 12, 26, 0.8);
+        }
+
+        input[type="file"] {
+            padding: 8px 10px;
+            color: var(--muted);
+            font-size: 0.78rem;
+        }
+
+        input[type="file"]::file-selector-button {
+            margin-right: 10px;
+            padding: 6px 11px;
+            border-radius: 8px;
+            border: 1px solid rgba(120, 170, 255, 0.25);
+            background: rgba(79, 140, 255, 0.16);
+            color: #cfe1ff;
+            font-family: var(--sans);
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 32px;
+            background-image: linear-gradient(45deg, transparent 50%, #7f9bc4 50%), linear-gradient(135deg, #7f9bc4 50%, transparent 50%);
+            background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+            background-size: 5px 5px, 5px 5px;
+            background-repeat: no-repeat;
+        }
+
+        .btn-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
+        .btn-row .btn { flex: 0 0 auto; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 10px 16px;
+            border-radius: 11px;
+            border: 1px solid transparent;
+            font-family: var(--sans);
+            font-size: 0.84rem;
+            font-weight: 700;
+            letter-spacing: 0.015em;
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.15s ease, border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn:disabled { opacity: 0.42; cursor: not-allowed; filter: saturate(0.6); }
+
+        .btn-primary {
+            color: #041120;
+            background: linear-gradient(135deg, #67e8f9, #4f8cff 62%, #818cf8);
+            box-shadow: 0 8px 24px rgba(56, 140, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+
+        .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+
+        .btn-success {
+            color: #032117;
+            background: linear-gradient(135deg, #5cf0b0, #22c55e);
+            box-shadow: 0 8px 22px rgba(34, 197, 94, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-danger {
+            color: #ffdbe0;
+            background: rgba(255, 107, 122, 0.12);
+            border-color: rgba(255, 107, 122, 0.42);
+        }
+
+        .btn-danger:hover:not(:disabled) { background: rgba(255, 107, 122, 0.22); }
+
+        .btn-secondary {
+            color: #d7e6ff;
+            background: rgba(120, 170, 255, 0.09);
+            border-color: rgba(120, 170, 255, 0.22);
+        }
+
+        .btn-secondary:hover:not(:disabled) { background: rgba(120, 170, 255, 0.16); border-color: rgba(120, 170, 255, 0.36); }
+
+        .btn-sm { padding: 7px 11px; font-size: 0.76rem; border-radius: 9px; }
+
+        .mode-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin: 3px 0 14px;
+            padding: 10px 12px;
+            border-radius: 11px;
+            border: 1px solid rgba(34, 211, 238, 0.18);
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.08), rgba(79, 140, 255, 0.05));
+            color: #a9c6ee;
+            font-size: 0.76rem;
+            line-height: 1.5;
+        }
+
+        .mode-note b { color: #c9f2ff; font-weight: 600; }
+        .mode-note .mode-dot { width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; flex: 0 0 auto; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+        /* ── Logs ───────────────────────────────────────────────── */
+        .logs-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 11px;
+        }
+
+        .logs-toolbar .check {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .logs-toolbar input[type="checkbox"] { accent-color: #22d3ee; width: 14px; height: 14px; }
+        .logs-toolbar select { width: auto; min-width: 118px; padding: 7px 30px 7px 10px; font-size: 0.78rem; border-radius: 9px; }
+
+        .log-area {
+            height: 310px;
+            overflow-y: auto;
+            padding: 11px 6px 11px 10px;
+            border-radius: 13px;
+            border: 1px solid rgba(120, 170, 255, 0.12);
+            background: #050b18;
+            box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.45);
+            font-family: var(--mono);
+            font-size: 0.765rem;
+            line-height: 1.55;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 140, 200, 0.35) transparent;
+        }
+
+        .log-entry {
+            display: grid;
+            grid-template-columns: 66px 44px minmax(0, 1fr);
+            gap: 8px;
+            align-items: baseline;
+            padding: 2px 7px;
+            border-radius: 5px;
+            border-left: 2px solid transparent;
+        }
+
+        .log-entry:hover { background: rgba(120, 170, 255, 0.055); }
+        .log-time { color: #52698c; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .log-level {
+            display: inline-block;
+            padding: 0 5px;
+            border-radius: 4px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            text-align: center;
+            line-height: 1.55;
+        }
+        .log-level-ok { color: #6ef0bb; background: rgba(52, 227, 154, 0.1); }
+        .log-level-info { color: #8fc7ff; background: rgba(79, 140, 255, 0.12); }
+        .log-level-warn { color: #ffd36b; background: rgba(251, 191, 36, 0.12); }
+        .log-level-error { color: #ff9aa5; background: rgba(255, 107, 122, 0.12); }
+        .log-entry.lvl-error { border-left-color: rgba(255, 107, 122, 0.6); }
+        .log-entry.lvl-warn { border-left-color: rgba(251, 191, 36, 0.55); }
+        .log-entry.lvl-ok { border-left-color: rgba(52, 227, 154, 0.45); }
+        .log-msg { color: #c7d7ee; min-width: 0; overflow-wrap: anywhere; }
+
+        /* ── Proxies ────────────────────────────────────────────── */
+        .auto-box {
+            margin-top: 13px;
+            padding: 12px 13px;
+            border-radius: 13px;
+            border: 1px solid rgba(120, 170, 255, 0.13);
+            background: rgba(4, 10, 22, 0.42);
+        }
+
+        .auto-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 7px;
+        }
+
+        .auto-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.83rem; font-weight: 600; }
+        .auto-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+        .auto-status { color: #9db2d2; font-size: 0.75rem; line-height: 1.5; }
+        .auto-status.err { color: #ff9fa9; }
+
+        .scroll-list {
+            max-height: 228px;
+            overflow-y: auto;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(100, 140, 200, 0.35) transparent;
+        }
+
+        .proxy-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+
+        .proxy-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(120, 170, 255, 0.1);
+            background: rgba(4, 10, 22, 0.42);
+        }
+
+        .proxy-main { min-width: 0; }
+        .proxy-main .mono { font-family: var(--mono); font-size: 0.76rem; color: #d7e6ff; overflow-wrap: anywhere; }
+        .proxy-sub { margin-top: 2px; font-size: 0.7rem; }
+        .proxy-ok { color: #6fe9b8; }
+        .proxy-cool { color: #ffd36b; }
+
+        .empty {
+            padding: 18px 12px;
+            border-radius: 11px;
+            border: 1px dashed rgba(120, 170, 255, 0.17);
+            color: var(--dim);
+            font-size: 0.79rem;
+            text-align: center;
+        }
+
+        /* ── Accounts & runs ────────────────────────────────────── */
+        .search-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 132px auto;
+            gap: 8px;
+            margin: 12px 0 10px;
+        }
+
+        .acc-list, .runs-list { display: flex; flex-direction: column; gap: 7px; }
+
+        .acc-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(120, 170, 255, 0.1);
+            background: rgba(4, 10, 22, 0.42);
+        }
+
+        .acc-main { min-width: 0; }
+        .acc-uid { font-family: var(--mono); font-size: 0.8rem; color: #eef5ff; }
+        .acc-sub { margin-top: 2px; color: var(--dim); font-size: 0.69rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(120, 170, 255, 0.2);
+            background: rgba(120, 170, 255, 0.08);
+            color: #c7d8f2;
+            font-size: 0.67rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            flex: 0 0 auto;
+        }
+
+        .pill-online, .pill-running { color: #7bf1c1; border-color: rgba(52, 227, 154, 0.35); background: rgba(52, 227, 154, 0.1); }
+        .pill-idle, .pill-completed, .pill-stopped { color: #a9c2e6; border-color: rgba(120, 170, 255, 0.24); background: rgba(120, 170, 255, 0.08); }
+        .pill-offline, .pill-failed { color: #ff9fa9; border-color: rgba(255, 107, 122, 0.35); background: rgba(255, 107, 122, 0.1); }
+
+        .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 11px; }
+
+        .run-row {
+            padding: 11px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(120, 170, 255, 0.1);
+            background: rgba(4, 10, 22, 0.42);
+        }
+
+        .run-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+        .run-top b { font-size: 0.83rem; color: #e8f2ff; }
+        .run-meta { color: var(--muted); font-size: 0.71rem; line-height: 1.55; white-space: pre-line; }
+
+        .footer {
+            padding: 8px 0 0;
+            color: var(--dim);
+            font-size: 0.74rem;
+            text-align: center;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Toast ──────────────────────────────────────────────── */
+        .toast {
+            position: fixed;
+            right: 18px;
+            bottom: 18px;
+            max-width: min(380px, calc(100vw - 36px));
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(34, 211, 238, 0.4);
+            background: rgba(8, 18, 36, 0.96);
+            color: #eaf4ff;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            pointer-events: none;
+            z-index: 99;
+        }
+
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.err { border-color: rgba(255, 107, 122, 0.55); }
+
+        /* ── Scrollbars ─────────────────────────────────────────── */
+        .log-area::-webkit-scrollbar, .scroll-list::-webkit-scrollbar { width: 7px; height: 7px; }
+        .log-area::-webkit-scrollbar-thumb, .scroll-list::-webkit-scrollbar-thumb { background: rgba(100, 140, 200, 0.32); border-radius: 10px; }
+        .log-area::-webkit-scrollbar-track, .scroll-list::-webkit-scrollbar-track { background: transparent; }
+
+        /* ── Responsive ─────────────────────────────────────────── */
+        @media (max-width: 1120px) {
+            .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .kpi-grid .kpi:nth-child(4), .kpi-grid .kpi:nth-child(5) { grid-column: span 1; }
+        }
+
+        @media (max-width: 920px) {
+            .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+            .log-area { height: 270px; }
+        }
+
+        @media (max-width: 640px) {
+            .container { padding: 12px 10px 30px; }
+            .topbar { padding: 14px; border-radius: 16px; }
+            .brand h1 { font-size: 1.25rem; }
+            .brand p { font-size: 0.72rem; }
+            .brand-mark { width: 44px; height: 44px; font-size: 1.4rem; border-radius: 13px; }
+            .panel { padding: 15px 14px 14px; border-radius: 16px; }
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+            .kpi-value { font-size: 1.45rem; }
+            .kpi { padding: 12px; border-radius: 15px; }
+            .form-row { grid-template-columns: 1fr; gap: 0; }
+            .search-row { grid-template-columns: 1fr; }
+            .search-row select { width: 100%; }
+            .log-entry { grid-template-columns: 58px 40px minmax(0, 1fr); gap: 6px; font-size: 0.7rem; }
+            .log-area { height: 240px; }
+            .run-cell b { font-size: 0.75rem; }
+            .btn { padding: 9px 13px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark">E</div>
+                <div>
+                    <h1>ESHU CODEX</h1>
+                    <p>Parallel Match Control Center &middot; ALL accounts in one wave</p>
+                </div>
+            </div>
+            <div class="top-right">
+                <div class="chip" id="uptimeLabel">Uptime &mdash;</div>
+                <div class="status-pill">
+                    <span class="status-dot" id="systemStatus"></span>
+                    <span id="systemStatusText">Connecting&hellip;</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- KPI cards -->
+        <section class="kpi-grid">
+            <div class="kpi cyan">
+                <div class="kpi-head">
+                    <span class="kpi-label">Total Accounts</span>
+                    <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                </div>
+                <div class="kpi-value" id="accountCount">0</div>
+                <div class="kpi-sub"><b id="onlineCount">0</b> online &middot; <b id="idleCount">0</b> idle</div>
+            </div>
+            <div class="kpi blue">
+                <div class="kpi-head">
+                    <span class="kpi-label">Active In Match</span>
+                    <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                </div>
+                <div class="kpi-value" id="activeBots">0</div>
+                <div class="kpi-sub">live bots joining now</div>
+            </div>
+            <div class="kpi green">
+                <div class="kpi-head">
+                    <span class="kpi-label">Total Points</span>
+                    <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 7.1-1.01L12 2z"/></svg></span>
+                </div>
+                <div class="kpi-value" id="totalPoints">0</div>
+                <div class="kpi-sub">earned across all sessions</div>
+            </div>
+            <div class="kpi amber">
+                <div class="kpi-head">
+                    <span class="kpi-label">Sessions</span>
+                    <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>
+                </div>
+                <div class="kpi-value" id="sessionsRan">0</div>
+                <div class="kpi-sub"><b id="runsTotal">0</b> total runs recorded</div>
+            </div>
+            <div class="kpi violet">
+                <div class="kpi-head">
+                    <span class="kpi-label">Proxies</span>
+                    <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+                </div>
+                <div class="kpi-value" id="proxyCount">0</div>
+                <div class="kpi-sub"><b id="proxyOk">0</b> ready &middot; <b id="proxyCooling">0</b> cooling &middot; <b id="offlineCount">0</b> offline</div>
+            </div>
+        </section>
+
+        <!-- Session banner -->
+        <section class="banner" id="runBanner">Loading session state&hellip;</section>
+
+        <!-- Run Control + Proxy Pool -->
+        <div class="grid-2">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Run Control</h2>
+                    <span class="badge" id="runModeBadge">ALL-AT-ONCE</span>
+                </div>
+                <p class="hint">Every saved account launches together in <b>one parallel wave</b> and plays the configured <b>match count</b> rounds. A continuous session repeats the cycle until you press <b>Stop</b>.</p>
+                <div class="mode-note">
+                    <span class="mode-dot"></span>
+                    <span><b>One-wave engine active:</b> no 10-slot slicing, no 5-map fan-out. All accounts join the selected map at the same time and earn points together.</span>
+                </div>
+                <div class="form-group">
+                    <label for="mapCode">Map Code &mdash; 6-char BR code or 36-char Craftland ID</label>
+                    <input type="text" id="mapCode" value="#FREEFIRE7D352C8DDCEBBFEAF4CBA3EE7AD98CDCQ152" spellcheck="false" autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="matchCount">Match Count (rounds per cycle)</label>
+                        <input type="number" id="matchCount" value="1" min="1" max="1000" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="matchDuration">Match Duration (seconds)</label>
+                        <input type="number" id="matchDuration" value="150" min="10" max="86400">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="roundDelay">Delay Between Rounds (seconds)</label>
+                        <input type="number" id="roundDelay" value="3" min="0" max="3600">
+                    </div>
+                    <div class="form-group">
+                        <label for="concurrency">Parallel Accounts (0 = ALL)</label>
+                        <input type="number" id="concurrency" value="0" min="0" max="100000">
+                    </div>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="startBtn" disabled>Start Session &middot; ALL Accounts</button>
+                    <button class="btn btn-danger" id="stopBtn" disabled>Stop</button>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Proxy Pool</h2>
+                    <span class="badge" id="proxySummary">0 proxies</span>
+                </div>
+                <p class="hint"><b>Add proxies live while running</b> &mdash; changes apply instantly to HTTP login, TCP handshake and UDP join. One per line: <code>host:port:user:pass</code> or a proxy URL.</p>
+                <textarea id="proxyInput" rows="3" spellcheck="false" placeholder="1.2.3.4:8080:user:pass&#10;socks5://user:pass@1.2.3.4:1080"></textarea>
+                <div class="btn-row" style="margin-top:10px;">
+                    <button class="btn btn-success btn-sm" id="addProxyBtn">Add Proxy Live</button>
+                    <button class="btn btn-secondary btn-sm" id="refreshProxyBtn">Refresh Pool</button>
+                </div>
+                <div class="auto-box" id="autoProxyBox">
+                    <div class="auto-head">
+                        <div class="auto-title">
+                            <span>Auto Proxy Engine</span>
+                            <span class="badge off" id="autoProxyBadge">Loading</span>
+                        </div>
+                        <div class="auto-actions">
+                            <button class="btn btn-secondary btn-sm" id="autoProxyToggle" disabled>Turn OFF</button>
+                            <button class="btn btn-primary btn-sm" id="autoProxyRun" disabled>Fetch Now</button>
+                        </div>
+                    </div>
+                    <div class="auto-status" id="autoProxyStatus">Loading auto proxy status&hellip;</div>
+                </div>
+                <p class="hint" style="margin:10px 0 0; font-size:0.74rem;">Auto refill pulls free public lists and, when <code>WEBSHARE_API_KEY</code> is set in <code>.env</code>, your WebShare proxies. Every candidate is CONNECT-tested before it enters the live pool.</p>
+                <div class="proxy-list scroll-list" id="proxyList"><div class="empty">Loading proxies&hellip;</div></div>
+            </section>
+        </div>
+
+        <!-- Live Logs -->
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Live Activity Log</h2>
+                <span class="hint" id="logCount" style="margin:0;"></span>
+            </div>
+            <div class="logs-toolbar">
+                <label class="check"><input type="checkbox" id="logFollow" checked> Follow live</label>
+                <select id="logLevel">
+                    <option value="">All levels</option>
+                    <option value="ok">OK</option>
+                    <option value="info">Info</option>
+                    <option value="warn">Warn</option>
+                    <option value="error">Error</option>
+                </select>
+                <button class="btn btn-secondary btn-sm" id="clearLogs">Clear view</button>
+            </div>
+            <div class="log-area" id="logArea"></div>
+        </section>
+
+        <!-- Account Pool + Recent Sessions -->
+        <div class="grid-2">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Account Pool <span class="badge off" id="accSummary">0</span></h2>
+                </div>
+                <p class="hint">Upload <code>accounts.json</code> or TXT (<code>uid:password</code> per line). <b>Merge</b> keeps existing accounts and attaches new ones live; <b>Replace</b> resets the pool.</p>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="accFile">Upload file (.json / .txt / .csv)</label>
+                        <input type="file" id="accFile" accept=".json,.txt,.csv,application/json,text/plain">
+                    </div>
+                    <div class="form-group">
+                        <label for="importMode">Import mode</label>
+                        <select id="importMode">
+                            <option value="merge">Merge (keep existing)</option>
+                            <option value="replace">Replace all</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="accText">Or paste JSON / lines (uid:password)</label>
+                    <textarea id="accText" rows="2" spellcheck="false" placeholder="8617375698:ESHU..."></textarea>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-primary btn-sm" id="importBtn">Import Accounts</button>
+                </div>
+                <div class="search-row">
+                    <input type="text" id="accSearch" placeholder="Search UID&hellip;">
+                    <select id="accStatus">
+                        <option value="">All statuses</option>
+                        <option value="online">online</option>
+                        <option value="idle">idle</option>
+                        <option value="offline">offline</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" id="accRefresh">Search</button>
+                </div>
+                <div class="acc-list scroll-list" id="accList"><div class="empty">Loading accounts&hellip;</div></div>
+                <div class="pager">
+                    <button class="btn btn-secondary btn-sm" id="accPrev">&lsaquo; Prev</button>
+                    <span class="hint" id="accPage" style="margin:0;"></span>
+                    <button class="btn btn-secondary btn-sm" id="accNext">Next &rsaquo;</button>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Recent Sessions</h2>
+                </div>
+                <div class="runs-list scroll-list" id="runsList"><div class="empty">Loading sessions&hellip;</div></div>
+            </section>
+        </div>
+
+        <div class="footer">ESHU CODEX &middot; Parallel Match Engine &middot; ALL accounts, one wave, maximum points</div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        'use strict';
+
+        const $ = (id) => document.getElementById(id);
+        const state = {
+            status: null,
+            lastLogId: 0,
+            logs: [],
+            logsDirty: false,
+            logFilter: '',
+            propsLoaded: false,
+            proxyLoading: false,
+            autoEnabled: false,
+            autoBusy: false,
+            accOffset: 0,
+            accLimit: 50,
+            accTotal: 0,
+            timer: null,
+            logTimer: null,
+            slowTimer: null,
+            toastTimer: null,
+        };
+
+        const LOG_KEEP = 800;
+
+        // ── helpers ───────────────────────────────────────────────
+        async function api(path, options) {
+            const resp = await fetch(path, options || {});
+            let data = null;
+            try {
+                data = await resp.json();
+            } catch (e) {
+                data = null;
+            }
+            if (!resp.ok || (data && data.ok === false)) {
+                const msg = (data && (data.error || data.message)) || ('HTTP ' + resp.status);
+                throw new Error(msg);
+            }
+            if (data === null) {
+                throw new Error('Invalid server response');
+            }
+            return data;
+        }
+
+        function postJSON(path, body) {
+            return api(path, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body || {}),
+            });
+        }
+
+        function toast(message, isError) {
+            const el = $('toast');
+            el.textContent = message;
+            el.className = 'toast show' + (isError ? ' err' : '');
+            clearTimeout(state.toastTimer);
+            state.toastTimer = setTimeout(() => { el.className = 'toast'; }, 3400);
+        }
+
+        function fmtTime(value) {
+            if (!value) return '';
+            const s = String(value);
+            const m = s.match(/(\d{2}:\d{2}:\d{2})/);
+            return m ? m[1] : s;
+        }
+
+        function fmtDuration(sec) {
+            sec = Math.max(0, Math.floor(Number(sec) || 0));
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            if (h > 0) return h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's';
+            if (m > 0) return m + 'm ' + String(s).padStart(2, '0') + 's';
+            return s + 's';
+        }
+
+        function fmtNumber(n) {
+            const v = Number(n) || 0;
+            return v.toLocaleString('en-US');
+        }
+
+        function fmtParallel(n, total) {
+            const v = Number(n) || 0;
+            if (v <= 0 || (total && v >= Number(total))) return 'ALL';
+            return fmtNumber(v);
+        }
+
+        function escapeHtml(value) {
+            return String(value === undefined || value === null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function deduplicateAccountRaw(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return { raw: '', removed: 0, total: 0 };
+
+            try {
+                const parsed = JSON.parse(text);
+                const wrapperKeys = ['accounts', 'data', 'users', 'ids', 'list'];
+                let list = null;
+                let wrapperKey = null;
+
+                if (Array.isArray(parsed)) {
+                    list = parsed;
+                } else if (parsed && typeof parsed === 'object') {
+                    for (const key of wrapperKeys) {
+                        if (Array.isArray(parsed[key])) {
+                            list = parsed[key];
+                            wrapperKey = key;
+                            break;
+                        }
+                    }
+                }
+
+                if (list) {
+                    const seen = new Map();
+                    for (const item of list) {
+                        if (item && typeof item === 'object') {
+                            const uid = String(item.uid || item.id || '').trim();
+                            if (!uid) continue;
+                            seen.set(uid, item);
+                        } else if (typeof item === 'string') {
+                            const line = item.trim();
+                            if (!line || line.startsWith('#')) continue;
+                            const parts = line.split(/[\s|:,]+/);
+                            const uid = String(parts[0] || '').trim();
+                            if (!uid) continue;
+                            seen.set(uid, line);
+                        }
+                    }
+                    const uniqueList = Array.from(seen.values());
+                    const removed = Math.max(0, list.length - uniqueList.length);
+                    const outputObj = wrapperKey ? Object.assign({}, parsed, { [wrapperKey]: uniqueList }) : uniqueList;
+                    return {
+                        raw: JSON.stringify(outputObj),
+                        removed: removed,
+                        total: uniqueList.length,
+                    };
+                }
+            } catch (e) {
+                // Fall back to line-based parsing below.
+            }
+
+            const lines = text.split(/\r?\n/);
+            const seenLines = new Map();
+            let validLines = 0;
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line || line.startsWith('#')) continue;
+                validLines += 1;
+                const parts = line.split(/[\s|:,]+/);
+                const uid = String(parts[0] || '').trim();
+                if (!uid) continue;
+                seenLines.set(uid, line);
+            }
+            const uniqueLines = Array.from(seenLines.values());
+            return {
+                raw: uniqueLines.join('\n'),
+                removed: Math.max(0, validLines - uniqueLines.length),
+                total: uniqueLines.length,
+            };
+        }
+
+        // ── status ────────────────────────────────────────────────
+        function runStatusClass(run, running) {
+            if (running) return 'running';
+            const st = String(run && run.status || '').toLowerCase();
+            if (st === 'completed') return 'completed';
+            if (st === 'failed') return 'failed';
+            return 'stopped';
+        }
+
+        function renderBanner(data, running) {
+            const banner = $('runBanner');
+            const run = data.run;
+            if (!run) {
+                banner.innerHTML = '<div class="banner-empty"><span class="banner-orb"></span><div><b>No session started yet</b><span>Set your map, match count and press Start Session to launch every saved account in one parallel wave.</span></div></div>';
+                return;
+            }
+            const stCls = runStatusClass(run, running);
+            const stText = running ? 'RUNNING' : String(run.status || 'idle').toUpperCase();
+            const cells = [
+                ['Map', escapeHtml(run.map_code || '—')],
+                ['Type', escapeHtml(run.code_type || '—')],
+                ['Accounts', fmtNumber(run.total_bots)],
+                ['Joined', fmtNumber(run.joined)],
+                ['Points', fmtNumber(run.points)],
+                ['Likes', fmtNumber(run.likes_sent)],
+                ['Matches', fmtNumber(run.matches || 1) + ' round' + (Number(run.matches || 1) === 1 ? '' : 's')],
+                ['Match Time', fmtNumber(run.match_time) + 's'],
+                ['Delay', fmtNumber(run.delay) + 's'],
+                ['Parallel', fmtParallel(run.concurrency, run.total_bots)],
+            ];
+            if (running) cells.push(['Elapsed', fmtDuration(data.elapsed)]);
+            cells.push(['Started', escapeHtml(run.started_at || '—')]);
+            const cellsHtml = cells.map(([k, v]) =>
+                '<div class="run-cell"><span>' + k + '</span><b title="' + v + '">' + v + '</b></div>'
+            ).join('');
+            banner.innerHTML =
+                '<div class="run-head">' +
+                    '<div class="run-title">Session #' + escapeHtml(run.id) +
+                        ' <span class="pill pill-' + stCls + '">' + escapeHtml(stText) + '</span>' +
+                    '</div>' +
+                    '<span class="chip">Match Count <b>' + fmtNumber(run.matches || 1) + '</b> &middot; One Wave &middot; ALL Accounts</span>' +
+                '</div>' +
+                '<div class="run-grid">' + cellsHtml + '</div>';
+        }
+
+        function updateStatus(data) {
+            state.status = data;
+            const running = !!data.running;
+            const dot = $('systemStatus');
+            const label = $('systemStatusText');
+
+            dot.className = 'status-dot' + (running ? ' running' : '');
+            label.textContent = running ? 'Running · One-Wave Engine' : 'Idle · Ready to Launch';
+
+            const btnStart = $('startBtn');
+            const btnStop = $('stopBtn');
+            btnStart.disabled = running || Number(data.accounts_total || 0) === 0;
+            btnStop.disabled = !running;
+
+            $('accountCount').textContent = fmtNumber(data.accounts_total);
+            $('activeBots').textContent = fmtNumber(data.online);
+            $('totalPoints').textContent = fmtNumber(data.points_total || 0);
+            $('sessionsRan').textContent = fmtNumber(data.runs_completed);
+            $('proxyCount').textContent = fmtNumber(data.proxies ? data.proxies.total : 0);
+            $('onlineCount').textContent = fmtNumber(data.online);
+            $('idleCount').textContent = fmtNumber(data.idle);
+            $('offlineCount').textContent = fmtNumber(data.offline);
+            $('proxyOk').textContent = fmtNumber(data.proxies ? data.proxies.ok : 0);
+            $('proxyCooling').textContent = fmtNumber(data.proxies ? data.proxies.cooling : 0);
+            $('runsTotal').textContent = fmtNumber(data.runs_total);
+            $('uptimeLabel').innerHTML = 'Uptime <b>' + fmtDuration(data.server_uptime) + '</b>';
+            updateAutoProxy(data.auto_proxy);
+            renderBanner(data, running);
+
+            // Populate control inputs from saved config once.
+            if (!state.propsLoaded) {
+                const cfg = data.config || {};
+                if (cfg.map_code) $('mapCode').value = cfg.map_code;
+                if (cfg.matches) $('matchCount').value = Math.max(1, Number(cfg.matches) || 1);
+                if (cfg.match_time) $('matchDuration').value = Math.round(Number(cfg.match_time));
+                if (cfg.delay !== undefined && cfg.delay !== null) $('roundDelay').value = Number(cfg.delay);
+                if (cfg.concurrency !== undefined && cfg.concurrency !== null) $('concurrency').value = Number(cfg.concurrency);
+                state.propsLoaded = true;
+            }
+        }
+
+        function updateAutoProxy(auto) {
+            const badge = $('autoProxyBadge');
+            const statusEl = $('autoProxyStatus');
+            const toggle = $('autoProxyToggle');
+            const runBtn = $('autoProxyRun');
+            if (!auto) {
+                badge.textContent = 'Unavailable';
+                badge.className = 'badge off';
+                statusEl.textContent = 'Auto proxy status is not available from the server.';
+                statusEl.className = 'auto-status err';
+                toggle.disabled = true;
+                runBtn.disabled = true;
+                return;
+            }
+            state.autoEnabled = !!auto.enabled;
+            const cfg = auto.config || {};
+            const busy = !!auto.busy;
+            const enabled = !!auto.enabled;
+            badge.textContent = !enabled ? 'OFF' : (busy ? 'WORKING' : 'ON');
+            badge.className = 'badge' + (!enabled ? ' off' : (busy ? ' busy' : ''));
+            toggle.textContent = enabled ? 'Turn OFF' : 'Turn ON';
+            toggle.disabled = state.autoBusy;
+            runBtn.disabled = state.autoBusy || busy || !enabled;
+            runBtn.textContent = busy ? 'Working\u2026' : 'Fetch Now';
+
+            const parts = [];
+            let isError = false;
+            if (!enabled) {
+                parts.push('Auto refill is OFF \u2014 turn it ON to fetch and validate replacements when the pool runs low.');
+            } else if (busy) {
+                const phaseText = {
+                    checking: 'Checking pool health\u2026',
+                    fetching: 'Fetching proxy lists\u2026',
+                    validating: 'Testing candidates via CONNECT check\u2026',
+                    adding: 'Adding validated proxies to the live pool\u2026',
+                }[auto.phase] || 'Working\u2026';
+                parts.push(phaseText);
+                if (auto.last_tested) parts.push(fmtNumber(auto.last_tested) + ' candidate(s)');
+            } else if (auto.last_result === 'added') {
+                parts.push('Last run ' + (fmtTime(auto.last_run_at) || '') + ': tested ' +
+                    fmtNumber(auto.last_tested) + ', +' + fmtNumber(auto.last_added) +
+                    ' added \u00b7 ' + fmtNumber(auto.last_ready) + '/' +
+                    fmtNumber(auto.last_total) + ' ready');
+            } else if (auto.last_result === 'skipped') {
+                parts.push('Standing by \u2014 pool healthy (' + fmtNumber(auto.last_ready) + '/' +
+                    fmtNumber(auto.last_total) + ' ready)');
+            } else if (auto.last_result === 'no_valid' || auto.last_result === 'no_candidates') {
+                isError = true;
+                parts.push('Last run ' + (fmtTime(auto.last_run_at) || '') +
+                    ': nothing passed validation \u2014 retrying automatically');
+            } else if (auto.last_result === 'capacity') {
+                isError = true;
+                parts.push('Pool at capacity with manually added proxies \u2014 remove some to free room');
+            } else if (auto.last_result === 'error') {
+                isError = true;
+                parts.push('Last run failed \u2014 retrying automatically');
+            } else {
+                parts.push('Waiting for ready proxies to drop below ' + fmtNumber(cfg.min_ready));
+            }
+            if (enabled && !busy && auto.next_run_in > 0) {
+                parts.push('next check in ' + fmtDuration(auto.next_run_in));
+            }
+            parts.push('ready < ' + fmtNumber(cfg.min_ready) + ' \u2192 target ' + fmtNumber(cfg.target));
+            parts.push(auto.webshare_configured ? 'WebShare API key configured' : 'public lists only');
+            if (!busy && auto.last_error && (auto.last_result === 'capacity' || auto.last_result === 'error')) {
+                parts.push(auto.last_error);
+            }
+            statusEl.textContent = parts.join(' \u00b7 ');
+            statusEl.className = 'auto-status' + (isError ? ' err' : '');
+        }
+
+        async function refreshStatus() {
+            try {
+                const data = await api('/api/status');
+                updateStatus(data);
+            } catch (err) {
+                state.status = null;
+                $('systemStatus').className = 'status-dot offline';
+                $('systemStatusText').textContent = 'Server unreachable';
+                $('startBtn').disabled = true;
+                $('stopBtn').disabled = true;
+                $('runBanner').innerHTML = '<div class="banner-empty"><span class="banner-orb" style="background:var(--red);box-shadow:0 0 14px var(--red);"></span><div><b>Cannot reach the ESHU CODEX server</b><span>' + escapeHtml(err.message) + '</span></div></div>';
+            }
+        }
+
+        // ── start / stop ──────────────────────────────────────────
+        async function startRun() {
+            if (state.status && state.status.running) return;
+            const mapCode = $('mapCode').value.trim();
+            if (!mapCode) {
+                toast('Enter a map code first.', true);
+                return;
+            }
+            const matches = Math.max(1, Math.floor(Number($('matchCount').value) || 1));
+            const payload = {
+                map_code: mapCode,
+                matches: matches,
+                match_time: Number($('matchDuration').value) || 150,
+                delay: Number($('roundDelay').value) || 0,
+                concurrency: Math.max(0, Math.floor(Number($('concurrency').value) || 0)),
+            };
+            const btn = $('startBtn');
+            btn.disabled = true;
+            btn.textContent = 'Starting\u2026';
+            try {
+                const data = await postJSON('/api/start', payload);
+                toast('Session #' + data.run_id + ' started \u00b7 ' + fmtNumber(data.accounts) + ' accounts \u00b7 matches ' + fmtNumber(data.matches || matches) + ' \u00b7 parallel ' + fmtParallel(data.concurrency, data.accounts));
+                await refreshStatus();
+                loadRuns();
+            } catch (err) {
+                toast('Start failed: ' + err.message, true);
+                await refreshStatus();
+            } finally {
+                btn.textContent = 'Start Session \u00b7 ALL Accounts';
+            }
+        }
+
+        async function stopRun() {
+            const btn = $('stopBtn');
+            btn.disabled = true;
+            btn.textContent = 'Stopping\u2026';
+            try {
+                const data = await postJSON('/api/stop', {});
+                toast(data.stopped ? 'Session stopped.' : (data.message || 'No active session.'));
+                await refreshStatus();
+                loadRuns();
+            } catch (err) {
+                toast('Stop failed: ' + err.message, true);
+            } finally {
+                btn.textContent = 'Stop';
+                setTimeout(refreshStatus, 600);
+            }
+        }
+
+        // ── proxies ───────────────────────────────────────────────
+        async function refreshProxies() {
+            if (state.proxyLoading) return;
+            state.proxyLoading = true;
+            try {
+                const data = await api('/api/proxies');
+                const list = $('proxyList');
+                list.textContent = '';
+                $('proxySummary').textContent = fmtNumber(data.total) + ' proxies' +
+                    (data.cooling ? ' \u00b7 ' + fmtNumber(data.cooling) + ' cooling' : '');
+                if (!data.proxies.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    empty.textContent = 'No proxies loaded \u2014 add one above at any time.';
+                    list.appendChild(empty);
+                } else {
+                    data.proxies.forEach((p) => {
+                        const row = document.createElement('div');
+                        row.className = 'proxy-row';
+
+                        const main = document.createElement('div');
+                        main.className = 'proxy-main';
+                        const title = document.createElement('div');
+                        title.className = 'mono';
+                        title.textContent = p.display || (p.host + ':' + p.port);
+                        const sub = document.createElement('div');
+                        sub.className = 'proxy-sub ' + (p.cooling_s > 0 ? 'proxy-cool' : 'proxy-ok');
+                        if (p.cooling_s > 0) {
+                            sub.textContent = 'Cooling down ' + p.cooling_s + 's \u00b7 fails ' + p.fails;
+                        } else {
+                            sub.textContent = 'Ready' + (p.fails ? ' \u00b7 fails ' + p.fails : '');
+                        }
+                        main.appendChild(title);
+                        main.appendChild(sub);
+
+                        const btn = document.createElement('button');
+                        btn.className = 'btn btn-secondary btn-sm';
+                        btn.textContent = 'Remove';
+                        btn.addEventListener('click', () => removeProxy(p.key));
+
+                        row.appendChild(main);
+                        row.appendChild(btn);
+                        list.appendChild(row);
+                    });
+                }
+            } catch (err) {
+                $('proxyList').innerHTML = '<div class="empty">Failed to load proxies: ' + escapeHtml(err.message) + '</div>';
+            } finally {
+                state.proxyLoading = false;
+            }
+        }
+
+        async function addProxy() {
+            const raw = $('proxyInput').value.trim();
+            if (!raw) {
+                toast('Paste at least one proxy line first.', true);
+                return;
+            }
+            try {
+                const data = await postJSON('/api/proxies/add', { raw: raw });
+                toast('Proxy pool updated: +' + data.added + ' added' +
+                    (data.skipped ? ', ' + data.skipped + ' skipped/duplicate' : '') +
+                    ' \u00b7 ' + data.total + ' total (live)');
+                $('proxyInput').value = '';
+                refreshProxies();
+                refreshStatus();
+            } catch (err) {
+                toast('Add proxy failed: ' + err.message, true);
+            }
+        }
+
+        async function removeProxy(key) {
+            if (!key) return;
+            try {
+                const data = await postJSON('/api/proxies/remove', { proxy: key });
+                toast('Proxy removed \u00b7 ' + data.total + ' remaining (live)');
+                refreshProxies();
+                refreshStatus();
+            } catch (err) {
+                toast('Remove proxy failed: ' + err.message, true);
+            }
+        }
+
+        async function toggleAutoProxy() {
+            if (state.autoBusy) return;
+            state.autoBusy = true;
+            try {
+                const data = await postJSON('/api/proxies/auto', { enabled: !state.autoEnabled });
+                if (data.auto_proxy) updateAutoProxy(data.auto_proxy);
+                toast('Auto proxy engine ' + (data.enabled ? 'enabled.' : 'disabled.'));
+            } catch (err) {
+                toast('Auto proxy toggle failed: ' + err.message, true);
+            } finally {
+                state.autoBusy = false;
+                refreshStatus();
+            }
+        }
+
+        async function runAutoProxyNow() {
+            if (state.autoBusy) return;
+            state.autoBusy = true;
+            try {
+                const data = await postJSON('/api/proxies/auto/run', {});
+                if (data.auto_proxy) updateAutoProxy(data.auto_proxy);
+                toast('Auto proxy fetch started\u2026');
+                setTimeout(refreshProxies, 4000);
+            } catch (err) {
+                toast('Auto proxy fetch failed: ' + err.message, true);
+            } finally {
+                state.autoBusy = false;
+                refreshStatus();
+            }
+        }
+
+        // ── logs ──────────────────────────────────────────────────
+        async function pollLogs() {
+            try {
+                const data = await api('/api/logs?since=' + state.lastLogId + '&limit=250');
+                if (data.next) state.lastLogId = data.next;
+                if (data.logs && data.logs.length) {
+                    for (const entry of data.logs) state.logs.push(entry);
+                    if (state.logs.length > LOG_KEEP) {
+                        state.logs.splice(0, state.logs.length - LOG_KEEP);
+                    }
+                    state.logsDirty = true;
+                }
+                if (state.logsDirty) {
+                    renderLogs();
+                    state.logsDirty = false;
+                }
+            } catch (err) {
+                // Server temporarily unreachable; keep the old buffer.
+            }
+        }
+
+        function renderLogs() {
+            const area = $('logArea');
+            const filter = state.logFilter;
+            const entries = filter ? state.logs.filter((e) => String(e.level).toLowerCase() === filter) : state.logs;
+            const frag = document.createDocumentFragment();
+            for (const entry of entries) {
+                const level = String(entry.level || 'info').toLowerCase();
+                const safeLevel = ['ok', 'info', 'warn', 'error'].includes(level) ? level : 'info';
+                const div = document.createElement('div');
+                div.className = 'log-entry lvl-' + safeLevel;
+                const t = document.createElement('span');
+                t.className = 'log-time';
+                t.textContent = fmtTime(entry.created_at);
+                const lv = document.createElement('span');
+                lv.className = 'log-level log-level-' + safeLevel;
+                lv.textContent = safeLevel;
+                const msg = document.createElement('span');
+                msg.className = 'log-msg';
+                msg.textContent = entry.message;
+                div.appendChild(t);
+                div.appendChild(lv);
+                div.appendChild(msg);
+                frag.appendChild(div);
+            }
+            area.textContent = '';
+            if (!entries.length) {
+                const empty = document.createElement('div');
+                empty.className = 'log-entry';
+                empty.style.color = '#7186a8';
+                empty.textContent = state.logs.length ? 'No logs match the selected level.' : 'No logs yet \u2014 start a session to see live activity.';
+                area.appendChild(empty);
+            } else {
+                area.appendChild(frag);
+            }
+            if ($('logFollow').checked) area.scrollTop = area.scrollHeight;
+            $('logCount').textContent = entries.length + ' shown \u00b7 ' + state.logs.length + ' buffered';
+        }
+
+        // ── accounts ──────────────────────────────────────────────
+        function statusBadgeClass(status) {
+            return ['online', 'idle', 'offline'].includes(status) ? status : 'stopped';
+        }
+
+        async function loadAccounts() {
+            const q = encodeURIComponent($('accSearch').value.trim());
+            const st = encodeURIComponent($('accStatus').value);
+            const list = $('accList');
+            try {
+                const data = await api('/api/accounts?offset=' + state.accOffset + '&limit=' + state.accLimit +
+                    '&q=' + q + '&status=' + st);
+                state.accTotal = data.total;
+                $('accSummary').textContent = fmtNumber(data.total) + ' shown';
+                list.textContent = '';
+                if (!data.accounts.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    empty.textContent = state.accTotal ? 'No accounts match this filter.' : 'No accounts yet \u2014 import an accounts file above.';
+                    list.appendChild(empty);
+                } else {
+                    for (const acc of data.accounts) {
+                        const row = document.createElement('div');
+                        row.className = 'acc-row';
+                        const main = document.createElement('div');
+                        main.className = 'acc-main';
+                        const uid = document.createElement('div');
+                        uid.className = 'acc-uid';
+                        uid.textContent = acc.uid;
+                        const sub = document.createElement('div');
+                        sub.className = 'acc-sub';
+                        let line = 'matches ' + (acc.matches_joined || 0) + ' \u00b7 fail streak ' + (acc.fail_streak || 0);
+                        if (acc.updated_at) line += ' \u00b7 updated ' + acc.updated_at;
+                        if (acc.last_error) line += ' \u00b7 ' + acc.last_error;
+                        sub.textContent = line;
+                        sub.title = line;
+                        main.appendChild(uid);
+                        main.appendChild(sub);
+                        const badge = document.createElement('span');
+                        badge.className = 'pill pill-' + statusBadgeClass(acc.status);
+                        badge.textContent = acc.status || 'idle';
+                        row.appendChild(main);
+                        row.appendChild(badge);
+                        list.appendChild(row);
+                    }
+                }
+                const start = data.total ? state.accOffset + 1 : 0;
+                const end = Math.min(state.accOffset + state.accLimit, data.total);
+                $('accPage').textContent = start + '\u2013' + end + ' of ' + fmtNumber(data.total);
+                $('accPrev').disabled = state.accOffset <= 0;
+                $('accNext').disabled = state.accOffset + state.accLimit >= data.total;
+            } catch (err) {
+                list.innerHTML = '<div class="empty">Failed to load accounts: ' + escapeHtml(err.message) + '</div>';
+            }
+        }
+
+        async function importAccounts() {
+            const fileInput = $('accFile');
+            let raw = $('accText').value.trim();
+            const mode = $('importMode').value;
+            try {
+                if (fileInput.files && fileInput.files[0]) {
+                    raw = await fileInput.files[0].text();
+                }
+                if (!raw) {
+                    toast('Choose a file or paste account lines first.', true);
+                    return;
+                }
+                const deduped = deduplicateAccountRaw(raw);
+                raw = deduped.raw;
+                if (!raw) {
+                    toast('No valid accounts found after removing duplicates.', true);
+                    return;
+                }
+                const btn = $('importBtn');
+                btn.disabled = true;
+                btn.textContent = 'Importing\u2026';
+                try {
+                    const data = await postJSON('/api/accounts/import', { raw: raw, mode: mode });
+                    toast('Accounts ' + data.mode + ': +' + data.added + ' new, ' + data.updated +
+                        ' updated' + (deduped.removed ? ', ' + deduped.removed + ' dupes removed' : '') +
+                        ' \u00b7 ' + fmtNumber(data.total) + ' total' +
+                        (data.live_added ? ' \u00b7 ' + data.live_added + ' attached live' : ''));
+                    $('accText').value = '';
+                    fileInput.value = '';
+                    state.accOffset = 0;
+                    await loadAccounts();
+                    await refreshStatus();
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Import Accounts';
+                }
+            } catch (err) {
+                toast('Import failed: ' + err.message, true);
+            }
+        }
+
+        // ── runs ──────────────────────────────────────────────────
+        async function loadRuns() {
+            const list = $('runsList');
+            try {
+                const data = await api('/api/runs?limit=20');
+                list.textContent = '';
+                if (!data.runs.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty';
+                    empty.textContent = 'No sessions recorded yet.';
+                    list.appendChild(empty);
+                    return;
+                }
+                for (const run of data.runs) {
+                    const row = document.createElement('div');
+                    row.className = 'run-row';
+
+                    const top = document.createElement('div');
+                    top.className = 'run-top';
+                    const title = document.createElement('b');
+                    title.textContent = 'Session #' + run.id;
+                    const badge = document.createElement('span');
+                    const cls = ['running', 'completed', 'stopped', 'failed'].includes(run.status) ? run.status : 'stopped';
+                    badge.className = 'pill pill-' + cls;
+                    badge.textContent = run.status || 'unknown';
+                    top.appendChild(title);
+                    top.appendChild(badge);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'run-meta';
+                    const lines = [];
+                    lines.push('Map ' + (run.map_code || '') + ' (' + (run.code_type || '') + ')');
+                    lines.push('Accounts ' + fmtNumber(run.total_bots) + ' \u00b7 Joined ' + fmtNumber(run.joined) +
+                        ' \u00b7 Points ' + fmtNumber(run.points) + ' \u00b7 Likes ' + fmtNumber(run.likes_sent));
+                    lines.push('Matches ' + fmtNumber(run.matches || 1) + ' \u00b7 Match ' + fmtNumber(run.match_time) +
+                        's \u00b7 Delay ' + fmtNumber(run.delay) + 's \u00b7 Parallel ' + fmtParallel(run.concurrency, run.total_bots));
+                    lines.push('Started ' + (run.started_at || '\u2014') + (run.stopped_at ? ' \u00b7 Stopped ' + run.stopped_at : ''));
+                    if (run.error) lines.push('Error: ' + run.error);
+                    meta.textContent = lines.join('\n');
+
+                    row.appendChild(top);
+                    row.appendChild(meta);
+                    list.appendChild(row);
+                }
+            } catch (err) {
+                list.innerHTML = '<div class="empty">Failed to load sessions: ' + escapeHtml(err.message) + '</div>';
+            }
+        }
+
+        // ── init ──────────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            $('startBtn').addEventListener('click', startRun);
+            $('stopBtn').addEventListener('click', stopRun);
+            $('addProxyBtn').addEventListener('click', addProxy);
+            $('refreshProxyBtn').addEventListener('click', refreshProxies);
+            $('autoProxyToggle').addEventListener('click', toggleAutoProxy);
+            $('autoProxyRun').addEventListener('click', runAutoProxyNow);
+            $('importBtn').addEventListener('click', importAccounts);
+            $('accRefresh').addEventListener('click', () => { state.accOffset = 0; loadAccounts(); });
+            $('accSearch').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { state.accOffset = 0; loadAccounts(); }
+            });
+            $('accStatus').addEventListener('change', () => { state.accOffset = 0; loadAccounts(); });
+            $('accPrev').addEventListener('click', () => {
+                state.accOffset = Math.max(0, state.accOffset - state.accLimit);
+                loadAccounts();
+            });
+            $('accNext').addEventListener('click', () => {
+                if (state.accOffset + state.accLimit < state.accTotal) {
+                    state.accOffset += state.accLimit;
+                    loadAccounts();
+                }
+            });
+            $('logLevel').addEventListener('change', () => {
+                state.logFilter = $('logLevel').value;
+                renderLogs();
+            });
+            $('clearLogs').addEventListener('click', () => {
+                state.logs = [];
+                state.logsDirty = false;
+                renderLogs();
+            });
+
+            refreshStatus();
+            pollLogs();
+            refreshProxies();
+            loadAccounts();
+            loadRuns();
+
+            state.timer = setInterval(refreshStatus, 2000);
+            state.logTimer = setInterval(pollLogs, 1500);
+            state.slowTimer = setInterval(() => {
+                refreshProxies();
+                loadRuns();
+            }, 6000);
+        });
+    </script>
+</body>
+</html>
